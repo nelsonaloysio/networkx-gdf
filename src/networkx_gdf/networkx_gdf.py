@@ -296,8 +296,7 @@ class GDF():
                     "weight": edges["weight"] if "weight" in edges.columns else 1
                 })\
                 .groupby(["source", "target"])\
-                .sum("weight")\
-                .squeeze("columns")
+                .sum()
 
             if not weight.min() == 1 == weight.max():
                 nx.set_edge_attributes(G, weight, "weight")
