@@ -105,7 +105,7 @@ class GDF():
         weighted: Optional[bool] = True,
         node_attr: Optional[Union[list, bool]] = True,
         edge_attr: Optional[Union[list, bool]] = True,
-        fillna: Optional[Any] = None,
+        fillna: Optional[Any] = "",
         encoding: str = "utf-8",
         errors: str = "strict",
     ) -> nx.Graph:
@@ -169,7 +169,6 @@ class GDF():
             * If ``False``, no edge attributes will be considered.
 
         :param fillna: Value to replace missing values in node and edge attributes. Optional.
-            If ``None`` (default), missing values will be preserved as ``NaN``.
         :param encoding: The encoding of the file. Default is ``'utf-8'``.
             For a list of possible values, see `Python documentation: Standard Encodings
             <https://docs.python.org/3/library/codecs.html#standard-encodings>`__.
@@ -189,7 +188,7 @@ class GDF():
                 ]
             }
 
-        def get_data(content, **params):
+        def get_list(content, **params):
             exception = ""
 
             for quotechar, name in QUOTES.items():
@@ -243,9 +242,9 @@ class GDF():
         edgedef = get_def(edges)
 
         # Build node and edge list assuming single or double quotes as text delimiters.
-        nodes = get_data(
+        nodes = get_list(
             nodes, names=list(nodedef.keys()), dtype=nodedef, header=0, index_col="name")
-        edges = get_data(
+        edges = get_list(
             edges, names=list(edgedef.keys()), dtype=edgedef, header=0)
 
         if fillna is not None:
@@ -295,7 +294,7 @@ class GDF():
                     "target": edges[target],
                     "weight": edges["weight"] if "weight" in edges.columns else 1
                 })\
-                .groupby(["source", "target"])\
+                .groupby(["source", "target"])["weight"]\
                 .sum()
 
             if not weight.min() == 1 == weight.max():
@@ -371,7 +370,7 @@ class GDF():
                 nodes = nodes.loc[:, (node_attr if node_attr else [])]
 
             nodes = nodes.where(nodes.notna(), None)
-            nodes = nodes.fillna({col: "" for col in nodes.columns if nodes[col].isna().any()})
+            nodes.fillna("", inplace=True)
             nodes.columns = get_columns(nodes)
             return nodes
 
@@ -387,7 +386,7 @@ class GDF():
                 edges["directed"] = G.is_directed()
 
             edges = edges.where(edges.notna(), None)
-            edges = edges.fillna({col: "" for col in edges.columns if edges[col].isna().any()})
+            edges.fillna("", inplace=True)
             edges.columns = edges.columns.tolist()[:2] + get_columns(edges.iloc[:, 2:])
             return edges
 
